@@ -10,6 +10,10 @@ Program a Click, BRX/Do-More or Productivity PLC (or any Modbus master), point i
 - **Walkthrough:** [Control 3D PLC Scenes with Zero Hardware](https://accautomation.ca/control-3d-plc-scenes-with-zero-hardware-heres-how/)
 - **Video tutorials:** https://www.youtube.com/@ACCautomation
 
+**Download v3.1** (same zip, either place):
+- From the website: https://accautomation.ca/simulator/acc-modbus-bridge.zip (also the ↓ icon in any scene's **⬡ MODBUS** panel)
+- From GitHub: [Releases → acc-modbus-bridge.zip](https://github.com/ACCautomation-coder/acc-modbus-bridge/releases/latest)
+
 ---
 
 ## Files in This Package
@@ -89,7 +93,7 @@ C:\ACC\modbus-bridge\
 ```
 
 ### Step 2 — Copy files into the folder
-Download `acc-modbus-bridge.zip` (from the **⬡ MODBUS** panel in any scene, or from https://accautomation.ca/simulator/acc-modbus-bridge.zip) and extract it into the folder:
+Download `acc-modbus-bridge.zip` (from the **⬡ MODBUS** panel in any scene, from https://accautomation.ca/simulator/acc-modbus-bridge.zip, or from the [GitHub releases page](https://github.com/ACCautomation-coder/acc-modbus-bridge/releases/latest)) and extract it into the folder:
 ```
 C:\ACC\modbus-bridge\
   ├── acc-modbus-bridge.js
