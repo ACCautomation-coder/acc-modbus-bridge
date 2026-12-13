@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- ACC Automation GA4 (G-VX3CHFNZSC), consent-aware: analytics_storage only, ads left to Ezoic CMP. Added 2026-12-12 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){ dataLayer.push(arguments); }
+  gtag('consent', 'default', { 'analytics_storage': 'denied', 'wait_for_update': 500 });
+  (function () {
+    function grant(){ gtag('consent', 'update', { 'analytics_storage': 'granted' }); }
+    function ask(){
+      if (typeof window.__tcfapi !== 'function') { grant(); return; }
+      try {
+        window.__tcfapi('addEventListener', 2, function (d, ok) {
+          if (!ok || !d) return;
+          if (d.eventStatus !== 'tcloaded' && d.eventStatus !== 'useractioncomplete') return;
+          if (d.gdprApplies === false) { grant(); return; }
+          var p = (d.purpose && d.purpose.consents) || {};
+          if (p[1] && p[8]) grant();
+        });
+      } catch (e) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ask);
+    else ask();
+    setTimeout(ask, 2500);
+  })();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VX3CHFNZSC"></script>
+<script>
+  gtag('js', new Date());
+  gtag('config', 'G-VX3CHFNZSC');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACC Modbus Poll</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@600;800&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d1117;--surf:#161c27;--surf2:#1b2234;--surf3:#22304a;
+  --border:#1e2a3c;--rail:#f0a020;
+  --on:#00e676;--on-dim:#00e67622;--off:#182030;
+  --text:#b0c8e0;--bright:#e0eff8;--dim:#3d5570;
+  --red:#ff4444;--blue:#4a9eff;--yellow:#f0c030;--amber:#c07000;
+  --mono:'Share Tech Mono',monospace;--ui:'Exo 2',sans-serif;--brand:'Orbitron',sans-serif;
+  /* table accent colours */
+  --c-coil:#f0c030;    --c-coil-bg:#1a1600;  --c-coil-dim:#604800;
+  --c-hr:#f0a020;      --c-hr-bg:#150f00;    --c-hr-dim:#5a3c00;
+  --c-di:#00e676;      --c-di-bg:#001a0d;    --c-di-dim:#004422;
+  --c-ir:#4a9eff;      --c-ir-bg:#00091a;    --c-ir-dim:#003366;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--ui);overflow:hidden;user-select:none;}
+#app{display:flex;flex-direction:column;height:100vh;}
+
+/* ── TOOLBAR ── */
+#toolbar{
+  display:flex;align-items:center;gap:10px;padding:0 14px;height:50px;
+  background:var(--surf);border-bottom:2px solid var(--border);flex-shrink:0;overflow-x:auto;
+}
+#logo{display:flex;align-items:center;gap:9px;font-family:var(--brand);font-size:14px;font-weight:800;
+  color:var(--rail);white-space:nowrap;letter-spacing:0.5px;}
+.sub{display:block;font-family:var(--ui);font-size:9px;font-weight:300;color:var(--dim);letter-spacing:2px;line-height:1;}
+.vsep{width:1px;height:28px;background:var(--border);flex-shrink:0;}
+.scene-tag{font-size:10px;letter-spacing:2px;color:var(--dim);font-family:var(--mono);white-space:nowrap;}
+.tbtn{
+  display:flex;align-items:center;gap:5px;padding:5px 12px;border:1.5px solid;border-radius:3px;
+  font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:0.8px;cursor:pointer;
+  background:transparent;transition:all .14s;white-space:nowrap;flex-shrink:0;color:var(--dim);border-color:var(--dim);
+}
+#btn-connect{border-color:var(--on);color:var(--on);}
+#btn-connect:hover{background:var(--on);color:#000;}
+#btn-disconnect{border-color:var(--red);color:var(--red);display:none;}
+#btn-disconnect:hover{background:var(--red);color:#fff;}
+#btn-poll-now{border-color:var(--blue);color:var(--blue);}
+#btn-poll-now:hover{background:var(--blue);color:#000;}
+#conn-badge{
+  display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  padding:3px 10px;border-radius:3px;border:1px solid var(--dim);
+  background:var(--off);color:var(--dim);transition:all .3s;white-space:nowrap;
+}
+#conn-badge.connected{border-color:var(--on);color:var(--on);background:#001809;}
+#conn-badge.connecting{border-color:var(--amber);color:var(--amber);background:#0e0900;}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--dim);transition:all .3s;}
+#conn-badge.connected  .badge-dot{background:var(--on);box-shadow:0 0 6px var(--on);}
+#conn-badge.connecting .badge-dot{background:var(--amber);animation:blink .7s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+#ws-url{
+  width:220px;padding:3px 8px;border:1px solid var(--border);border-radius:3px;
+  background:var(--surf2);color:var(--rail);font-family:var(--mono);font-size:10px;flex-shrink:0;
+}
+#ws-url:focus{outline:none;border-color:var(--on);}
+.tb-label{font-family:var(--mono);font-size:9px;color:var(--dim);white-space:nowrap;}
+#interval-sel{
+  padding:3px 6px;border:1px solid var(--border);border-radius:3px;
+  background:var(--surf2);color:var(--text);font-family:var(--mono);font-size:10px;cursor:pointer;
+}
+#interval-sel:focus{outline:none;}
+.tb-spacer{flex:1;}
+
+/* ── MAIN GRID ── */
+#main-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr;
+  flex:1;overflow:hidden;gap:1px;background:var(--border);
+}
+
+/* ── POLL PANELS ── */
+.poll-panel{
+  background:var(--surf);display:flex;flex-direction:column;overflow:hidden;
+}
+.panel-hdr{
+  display:flex;align-items:center;gap:8px;padding:6px 12px;
+  background:var(--surf2);border-bottom:1px solid var(--border);flex-shrink:0;
+  font-family:var(--brand);font-size:9px;letter-spacing:2px;font-weight:600;
+}
+.panel-hdr .fc-tag{font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--dim);font-weight:normal;}
+.panel-hdr .addr-range{font-family:var(--mono);font-size:9px;margin-left:auto;letter-spacing:1px;}
+.panel-hdr.coil-hdr{color:var(--c-coil); border-bottom-color:var(--c-coil-dim);}
+.panel-hdr.hr-hdr   {color:var(--c-hr);   border-bottom-color:var(--c-hr-dim);}
+.panel-hdr.di-hdr   {color:var(--c-di);   border-bottom-color:var(--c-di-dim);}
+.panel-hdr.ir-hdr   {color:var(--c-ir);   border-bottom-color:var(--c-ir-dim);}
+
+.poll-table{flex:1;overflow-y:auto;}
+
+/* ── TABLE ROWS ── */
+.poll-row{
+  display:flex;align-items:center;gap:0;height:26px;
+  border-bottom:1px solid var(--border);transition:background .1s;
+  font-family:var(--mono);font-size:11px;
+}
+.poll-row:last-child{border-bottom:none;}
+.poll-row:hover{background:var(--surf2);}
+.poll-row.changed{animation:flash .35s ease-out;}
+@keyframes flash{0%{background:#ffffff18;}100%{background:transparent;}}
+
+.pr-addr{
+  width:52px;flex-shrink:0;padding:0 8px;
+  font-size:10px;color:var(--dim);letter-spacing:0.5px;
+}
+.pr-led{
+  width:10px;height:10px;border-radius:50%;flex-shrink:0;margin:0 8px;
+  background:var(--off);border:1.5px solid #1e3040;transition:all .1s;
+}
+.pr-led.on-coil{background:var(--c-coil);border-color:var(--c-coil);box-shadow:0 0 7px var(--c-coil);}
+.pr-led.on-di  {background:var(--c-di);  border-color:var(--c-di);  box-shadow:0 0 7px var(--c-di);}
+.pr-state{
+  width:36px;flex-shrink:0;font-size:10px;letter-spacing:0.5px;
+  color:var(--dim);
+}
+.pr-state.is-on.coil-val{color:var(--c-coil);}
+.pr-state.is-on.di-val  {color:var(--c-di);}
+
+/* numeric value cells */
+.pr-dec{
+  flex:1;text-align:right;padding-right:8px;color:var(--text);font-size:11px;
+  cursor:default;
+}
+.pr-dec.editable{cursor:pointer;}
+.pr-dec.editable:hover{color:var(--bright);}
+.pr-hex{
+  width:58px;flex-shrink:0;padding-right:8px;text-align:right;
+  color:var(--dim);font-size:10px;
+}
+.pr-write-btn{
+  flex-shrink:0;margin:0 6px;padding:2px 8px;border-radius:2px;
+  font-family:var(--mono);font-size:9px;cursor:pointer;border:1px solid;
+  background:transparent;transition:all .1s;
+}
+.coil-toggle{border-color:var(--c-coil-dim);color:var(--c-coil);}
+.coil-toggle:hover{background:var(--c-coil);color:#000;}
+.coil-toggle.is-on{background:var(--c-coil-dim);border-color:var(--c-coil);}
+.hr-write{border-color:var(--c-hr-dim);color:var(--c-hr);}
+.hr-write:hover{background:var(--c-hr);color:#000;}
+
+/* inline HR edit input */
+.pr-inline-input{
+  flex:1;background:var(--surf3);border:1px solid var(--c-hr);
+  border-radius:2px;color:var(--bright);font-family:var(--mono);font-size:11px;
+  padding:1px 6px;outline:none;text-align:right;
+}
+
+/* ── TRANSACTION LOG ── */
+#txlog-wrap{
+  flex-shrink:0;height:100px;display:flex;flex-direction:column;
+  background:var(--surf);border-top:1px solid var(--border);
+}
+.txlog-hdr{
+  padding:3px 12px;background:var(--surf2);border-bottom:1px solid var(--border);
+  font-family:var(--brand);font-size:8px;letter-spacing:2px;color:var(--dim);flex-shrink:0;
+}
+#txlog{flex:1;overflow-y:auto;padding:2px 0;font-family:var(--mono);font-size:9px;}
+.tx-row{display:flex;gap:8px;padding:1px 12px;line-height:1.7;}
+.tx-ts  {color:#2a3d50;flex-shrink:0;}
+.tx-dir {width:24px;flex-shrink:0;text-align:center;}
+.tx-dir.rd{color:var(--blue);}
+.tx-dir.wr{color:var(--c-hr);}
+.tx-fc  {width:36px;flex-shrink:0;color:var(--rail);}
+.tx-msg {color:var(--text);flex:1;}
+
+/* ── STATUS BAR ── */
+#statusbar{
+  display:flex;align-items:center;gap:14px;padding:0 14px;height:24px;
+  background:var(--surf);border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:9px;color:var(--dim);flex-shrink:0;
+}
+#status-msg{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#status-msg .hi{color:var(--on);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOOLBAR -->
+  <header id="toolbar">
+    <div id="logo">
+      <svg width="20" height="20" viewBox="0 0 26 26">
+        <rect x="1" y="7" width="5" height="12" fill="#f0a020" rx="1"/>
+        <rect x="20" y="7" width="5" height="12" fill="#f0a020" rx="1"/>
+        <line x1="6" y1="13" x2="9" y2="13" stroke="#00e676" stroke-width="2.5"/>
+        <rect x="9" y="9" width="8" height="8" stroke="#00e676" stroke-width="1.5" fill="none" rx="1"/>
+        <line x1="17" y1="13" x2="20" y2="13" stroke="#00e676" stroke-width="2.5"/>
+      </svg>
+      <div>ACC<span class="sub">AUTOMATION</span></div>
+    </div>
+    <div class="vsep"></div>
+    <span class="scene-tag">MODBUS&nbsp;POLL&nbsp;v1.0</span>
+    <div class="vsep"></div>
+    <div id="conn-badge"><div class="badge-dot"></div><span id="badge-text">DISCONNECTED</span></div>
+    <div class="vsep"></div>
+    <span class="tb-label">BRIDGE&nbsp;WS:</span>
+    <input id="ws-url" type="text" value="ws://127.0.0.1:8502" spellcheck="false"
+      onkeydown="if(event.key==='Enter')connect()">
+    <button class="tbtn" id="btn-connect"    onclick="connect()">▶&nbsp;CONNECT</button>
+    <button class="tbtn" id="btn-disconnect" onclick="disconnect()">■&nbsp;DISCONNECT</button>
+    <div class="vsep"></div>
+    <span class="tb-label">POLL:</span>
+    <select id="interval-sel" onchange="setInterval_()">
+      <option value="0">Push only</option>
+      <option value="100">100 ms</option>
+      <option value="250">250 ms</option>
+      <option value="500" selected>500 ms</option>
+      <option value="1000">1 s</option>
+      <option value="5000">5 s</option>
+      <option value="-1">Manual</option>
+    </select>
+    <button class="tbtn" id="btn-poll-now" onclick="pollNow()">⟳&nbsp;POLL NOW</button>
+    <div class="tb-spacer"></div>
+    <span style="font-family:var(--mono);font-size:9px;color:var(--dim);">
+      Coils&nbsp;&amp;&nbsp;HR:&nbsp;R/W &nbsp;·&nbsp; DI&nbsp;&amp;&nbsp;IR:&nbsp;Read&nbsp;Only
+    </span>
+  </header>
+
+  <!-- MAIN GRID: 2×2 -->
+  <div id="main-grid">
+    <!-- COILS -->
+    <div class="poll-panel">
+      <div class="panel-hdr coil-hdr">
+        COILS
+        <span class="fc-tag">FC01 · FC05</span>
+        <span class="addr-range">00001–00016</span>
+      </div>
+      <div class="poll-table" id="tbl-coils"></div>
+    </div>
+
+    <!-- HOLDING REGISTERS -->
+    <div class="poll-panel">
+      <div class="panel-hdr hr-hdr">
+        HOLDING REGISTERS
+        <span class="fc-tag">FC03 · FC06 · FC16</span>
+        <span class="addr-range">40001–40016</span>
+      </div>
+      <div class="poll-table" id="tbl-hr"></div>
+    </div>
+
+    <!-- DISCRETE INPUTS -->
+    <div class="poll-panel">
+      <div class="panel-hdr di-hdr">
+        DISCRETE INPUTS
+        <span class="fc-tag">FC02 · Read Only</span>
+        <span class="addr-range">10001–10016</span>
+      </div>
+      <div class="poll-table" id="tbl-di"></div>
+    </div>
+
+    <!-- INPUT REGISTERS -->
+    <div class="poll-panel">
+      <div class="panel-hdr ir-hdr">
+        INPUT REGISTERS
+        <span class="fc-tag">FC04 · Read Only</span>
+        <span class="addr-range">30001–30016</span>
+      </div>
+      <div class="poll-table" id="tbl-ir"></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTION LOG -->
+  <div id="txlog-wrap">
+    <div class="txlog-hdr">TRANSACTION LOG</div>
+    <div id="txlog"></div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="statusbar">
+    <span id="status-msg">Open <span class="hi">acc-modbus-bridge.js</span> then click CONNECT</span>
+    <span id="status-polls">POLL&nbsp;#0</span>
+    <span id="status-ts">—</span>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+const TABLE_SIZE = 16;
+let ws         = null;
+let connected  = false;
+let pollCount  = 0;
+let pollTimer  = null;
+let pollMs     = 500;  // matches default select option
+
+// Local mirror of the bridge data image
+const db = {
+  coils:            new Array(TABLE_SIZE).fill(false),
+  discreteInputs:   new Array(TABLE_SIZE).fill(false),
+  holdingRegisters: new Array(TABLE_SIZE).fill(0),
+  inputRegisters:   new Array(TABLE_SIZE).fill(0),
+};
+
+// ════════════════════════════════════════════════════════════
+//  TABLE CONSTRUCTION  (built once, updated in-place)
+// ════════════════════════════════════════════════════════════
+
+function buildCoilRow(i) {
+  const mbAddr = String(i + 1).padStart(5, '0');
+  const row = document.createElement('div');
+  row.className = 'poll-row';
+  row.id = `cr-${i}`;
+  row.innerHTML = `
+    <span class="pr-addr">${mbAddr}</span>
+    <div  class="pr-led"  id="cl-${i}"></div>
+    <span class="pr-state coil-val" id="cs-${i}">OFF</span>
+    <span class="tb-spacer"></span>
+    <button class="pr-write-btn coil-toggle" id="ct-${i}" onclick="toggleCoil(${i})">TOGGLE</button>`;
+  return row;
+}
+
+function buildHrRow(i) {
+  const mbAddr = String(40001 + i);
+  const row = document.createElement('div');
+  row.className = 'poll-row';
+  row.id = `hr-row-${i}`;
+  row.innerHTML = `
+    <span class="pr-addr">${mbAddr}</span>
+    <span class="pr-dec editable" id="hr-dec-${i}" onclick="startHrEdit(${i})" title="Click to edit">0</span>
+    <span class="pr-hex" id="hr-hex-${i}">0x0000</span>
+    <button class="pr-write-btn hr-write" onclick="startHrEdit(${i})">WRITE</button>`;
+  return row;
+}
+
+function buildDiRow(i) {
+  const mbAddr = String(10001 + i);
+  const row = document.createElement('div');
+  row.className = 'poll-row';
+  row.id = `di-${i}`;
+  row.innerHTML = `
+    <span class="pr-addr">${mbAddr}</span>
+    <div  class="pr-led" id="dl-${i}"></div>
+    <span class="pr-state di-val" id="ds-${i}">OFF</span>`;
+  return row;
+}
+
+function buildIrRow(i) {
+  const mbAddr = String(30001 + i);
+  const row = document.createElement('div');
+  row.className = 'poll-row';
+  row.id = `ir-${i}`;
+  row.innerHTML = `
+    <span class="pr-addr">${mbAddr}</span>
+    <span class="pr-dec" id="ir-dec-${i}">0</span>
+    <span class="pr-hex" id="ir-hex-${i}">0x0000</span>`;
+  return row;
+}
+
+function initTables() {
+  const tc = document.getElementById('tbl-coils');
+  const th = document.getElementById('tbl-hr');
+  const td = document.getElementById('tbl-di');
+  const ti = document.getElementById('tbl-ir');
+  for (let i = 0; i < TABLE_SIZE; i++) {
+    tc.appendChild(buildCoilRow(i));
+    th.appendChild(buildHrRow(i));
+    td.appendChild(buildDiRow(i));
+    ti.appendChild(buildIrRow(i));
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  DISPLAY UPDATE
+// ════════════════════════════════════════════════════════════
+function flashRow(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('changed');
+  void el.offsetWidth;  // reflow to restart animation
+  el.classList.add('changed');
+}
+
+function applySnapshot(snap) {
+  // Coils
+  snap.coils.forEach((v, i) => {
+    const changed = db.coils[i] !== v;
+    db.coils[i] = v;
+    const led   = document.getElementById(`cl-${i}`);
+    const state = document.getElementById(`cs-${i}`);
+    const tog   = document.getElementById(`ct-${i}`);
+    if (!led) return;
+    led.className   = 'pr-led' + (v ? ' on-coil' : '');
+    state.textContent = v ? 'ON' : 'OFF';
+    state.className = 'pr-state coil-val' + (v ? ' is-on' : '');
+    tog.className   = 'pr-write-btn coil-toggle' + (v ? ' is-on' : '');
+    if (changed) flashRow(`cr-${i}`);
+  });
+
+  // Discrete Inputs
+  snap.discreteInputs.forEach((v, i) => {
+    const changed = db.discreteInputs[i] !== v;
+    db.discreteInputs[i] = v;
+    const led   = document.getElementById(`dl-${i}`);
+    const state = document.getElementById(`ds-${i}`);
+    if (!led) return;
+    led.className     = 'pr-led' + (v ? ' on-di' : '');
+    state.textContent = v ? 'ON' : 'OFF';
+    state.className   = 'pr-state di-val' + (v ? ' is-on' : '');
+    if (changed) flashRow(`di-${i}`);
+  });
+
+  // Holding Registers
+  snap.holdingRegisters.forEach((v, i) => {
+    // Skip if this row is currently being edited
+    if (document.getElementById(`hr-input-${i}`)) return;
+    const changed = db.holdingRegisters[i] !== v;
+    db.holdingRegisters[i] = v;
+    const dec = document.getElementById(`hr-dec-${i}`);
+    const hex = document.getElementById(`hr-hex-${i}`);
+    if (!dec) return;
+    dec.textContent = v;
+    hex.textContent = '0x' + v.toString(16).toUpperCase().padStart(4, '0');
+    if (changed) flashRow(`hr-row-${i}`);
+  });
+
+  // Input Registers
+  snap.inputRegisters.forEach((v, i) => {
+    const changed = db.inputRegisters[i] !== v;
+    db.inputRegisters[i] = v;
+    const dec = document.getElementById(`ir-dec-${i}`);
+    const hex = document.getElementById(`ir-hex-${i}`);
+    if (!dec) return;
+    dec.textContent = v;
+    hex.textContent = '0x' + v.toString(16).toUpperCase().padStart(4, '0');
+    if (changed) flashRow(`ir-${i}`);
+  });
+
+  // Status bar timestamp
+  if (snap.ts) {
+    const d = new Date(snap.ts);
+    const ts = [d.getHours(), d.getMinutes(), d.getSeconds()]
+      .map(n => String(n).padStart(2, '0')).join(':') + '.' +
+      String(d.getMilliseconds()).padStart(3, '0');
+    document.getElementById('status-ts').textContent = 'Last: ' + ts;
+  }
+
+  pollCount++;
+  document.getElementById('status-polls').textContent = 'POLL\u00A0#' + pollCount;
+}
+
+// ════════════════════════════════════════════════════════════
+//  TRANSACTION LOG
+// ════════════════════════════════════════════════════════════
+let txLog = [];
+function logTx(dir, fc, msg) {
+  const t = new Date();
+  const ts = [t.getHours(), t.getMinutes(), t.getSeconds()]
+    .map(n => String(n).padStart(2, '0')).join(':') + '.' +
+    String(t.getMilliseconds()).padStart(3, '0');
+  txLog.unshift({ ts, dir, fc, msg });
+  if (txLog.length > 200) txLog.pop();
+  renderTxLog();
+}
+function renderTxLog() {
+  const el = document.getElementById('txlog');
+  el.innerHTML = txLog.slice(0, 50).map(e => `
+    <div class="tx-row">
+      <span class="tx-ts">${e.ts}</span>
+      <span class="tx-dir ${e.dir === 'RD' ? 'rd' : 'wr'}">${e.dir}</span>
+      <span class="tx-fc">${e.fc}</span>
+      <span class="tx-msg">${e.msg}</span>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+//  WEBSOCKET CLIENT
+// ════════════════════════════════════════════════════════════
+function updateBadge(state) {
+  const badge = document.getElementById('conn-badge');
+  const text  = document.getElementById('badge-text');
+  badge.classList.remove('connected', 'connecting');
+  if      (state === 'connected')  { badge.classList.add('connected');  text.textContent = 'CONNECTED';    }
+  else if (state === 'connecting') { badge.classList.add('connecting'); text.textContent = 'CONNECTING\u2026'; }
+  else                             { text.textContent = 'DISCONNECTED'; }
+}
+
+function setStatus(html) {
+  document.getElementById('status-msg').innerHTML = html;
+}
+
+function connect() {
+  const url = document.getElementById('ws-url').value.trim();
+  if (!url) return;
+  if (ws) { ws.close(); ws = null; }
+
+  updateBadge('connecting');
+  setStatus('Connecting to <span class="hi">' + url + '</span>\u2026');
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    connected = true;
+    updateBadge('connected');
+    document.getElementById('btn-connect').style.display    = 'none';
+    document.getElementById('btn-disconnect').style.display = 'inline-flex';
+    setStatus('Connected to <span class="hi">' + url + '</span>');
+    logTx('RD', 'WS', 'Connected to bridge — sending poll-connect');
+
+    // Identify as poll client
+    ws.send(JSON.stringify({ type: 'poll-connect' }));
+
+    // Start auto-poll timer if not push-only or manual
+    startPollTimer();
+  };
+
+  ws.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    if (msg.type === 'poll-data') {
+      applySnapshot(msg);
+      logTx('RD', 'FC01-04', `Snapshot received — ${TABLE_SIZE} Coils · ${TABLE_SIZE} DI · ${TABLE_SIZE} HR · ${TABLE_SIZE} IR`);
+    }
+  };
+
+  ws.onclose = () => {
+    connected = false;
+    ws = null;
+    stopPollTimer();
+    updateBadge('off');
+    document.getElementById('btn-connect').style.display    = 'inline-flex';
+    document.getElementById('btn-disconnect').style.display = 'none';
+    setStatus('Disconnected — click CONNECT to reconnect');
+    logTx('RD', 'WS', 'Disconnected from bridge');
+  };
+
+  ws.onerror = () => { /* onclose fires after onerror */ };
+}
+
+function disconnect() {
+  if (ws) { ws.close(); ws = null; }
+}
+
+// ════════════════════════════════════════════════════════════
+//  POLL TIMER
+// ════════════════════════════════════════════════════════════
+function setInterval_() {
+  const sel = document.getElementById('interval-sel');
+  pollMs = parseInt(sel.value, 10);
+  stopPollTimer();
+  if (connected && pollMs > 0) startPollTimer();
+}
+
+function startPollTimer() {
+  stopPollTimer();
+  if (pollMs <= 0) return;  // push-only (0) or manual (-1)
+  pollTimer = setInterval(pollNow, pollMs);
+}
+
+function stopPollTimer() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+function pollNow() {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'poll-read' }));
+  logTx('RD', 'POLL', 'Manual poll request sent');
+}
+
+// ════════════════════════════════════════════════════════════
+//  WRITE — COILS
+// ════════════════════════════════════════════════════════════
+function toggleCoil(i) {
+  if (!connected) { setStatus('Not connected — click CONNECT first'); return; }
+  const newVal = !db.coils[i];
+  ws.send(JSON.stringify({ type: 'poll-write', table: 'coils', address: i, value: newVal }));
+  logTx('WR', 'FC05', `Coil[${i + 1}] (00${String(i + 1).padStart(3,'0')}) ← ${newVal ? 'ON (0xFF00)' : 'OFF (0x0000)'}`);
+}
+
+// ════════════════════════════════════════════════════════════
+//  WRITE — HOLDING REGISTERS (inline edit)
+// ════════════════════════════════════════════════════════════
+function startHrEdit(i) {
+  if (!connected) { setStatus('Not connected — click CONNECT first'); return; }
+  // If already editing this row, ignore
+  if (document.getElementById(`hr-input-${i}`)) return;
+
+  const decEl = document.getElementById(`hr-dec-${i}`);
+  const hexEl = document.getElementById(`hr-hex-${i}`);
+  const writBtn = decEl.parentElement.querySelector('.hr-write');
+
+  const inp = document.createElement('input');
+  inp.type      = 'text';
+  inp.id        = `hr-input-${i}`;
+  inp.className = 'pr-inline-input';
+  inp.value     = db.holdingRegisters[i];
+  inp.maxLength = 5;
+
+  // Replace dec span with input
+  decEl.replaceWith(inp);
+  if (writBtn) writBtn.style.display = 'none';
+  hexEl.style.visibility = 'hidden';
+  inp.focus();
+  inp.select();
+
+  const commit = () => {
+    let val = inp.value.trim();
+    // Accept decimal or 0x hex
+    let num = val.startsWith('0x') || val.startsWith('0X')
+      ? parseInt(val, 16)
+      : parseInt(val, 10);
+    if (isNaN(num) || num < 0 || num > 65535) num = db.holdingRegisters[i];
+
+    // Restore display
+    const newDec = document.createElement('span');
+    newDec.className = 'pr-dec editable';
+    newDec.id        = `hr-dec-${i}`;
+    newDec.title     = 'Click to edit';
+    newDec.onclick   = () => startHrEdit(i);
+    newDec.textContent = num;
+    inp.replaceWith(newDec);
+    if (writBtn) writBtn.style.display = '';
+    hexEl.style.visibility = '';
+
+    if (num !== db.holdingRegisters[i]) {
+      ws.send(JSON.stringify({ type: 'poll-write', table: 'holdingRegisters', address: i, value: num }));
+      logTx('WR', 'FC06', `HR[${i + 1}] (4${String(i).padStart(4,'0')}) ← ${num} (0x${num.toString(16).toUpperCase().padStart(4,'0')})`);
+    }
+  };
+
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') {
+      // Cancel — restore without writing
+      const newDec = document.createElement('span');
+      newDec.className = 'pr-dec editable';
+      newDec.id        = `hr-dec-${i}`;
+      newDec.title     = 'Click to edit';
+      newDec.onclick   = () => startHrEdit(i);
+      newDec.textContent = db.holdingRegisters[i];
+      inp.replaceWith(newDec);
+      if (writBtn) writBtn.style.display = '';
+      hexEl.style.visibility = '';
+    }
+  });
+  inp.addEventListener('blur', commit);
+}
+
+// ════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════
+initTables();
+logTx('RD', 'WS', 'ACC Modbus Poll ready — waiting for connection');
+</script>
+</body>
+</html>

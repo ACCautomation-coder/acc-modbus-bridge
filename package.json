@@ -1,0 +1,35 @@
+{
+  "name": "acc-modbus-bridge",
+  "version": "3.1.0",
+  "description": "ACC Automation Modbus TCP / RTU to WebSocket bridge for the free ACC PLC Simulator 3D scenes",
+  "homepage": "https://accautomation.ca/simulator/",
+  "keywords": [
+    "modbus",
+    "modbus-tcp",
+    "modbus-rtu",
+    "plc",
+    "plc-simulator",
+    "websocket",
+    "industrial-automation",
+    "ladder-logic",
+    "acc-automation"
+  ],
+  "main": "acc-modbus-bridge.js",
+  "scripts": {
+    "start": "node acc-modbus-bridge.js",
+    "start:tcp": "node acc-modbus-bridge.js --mode tcp --modbus-port 5020",
+    "start:rtu": "node acc-modbus-bridge.js --mode rtu --serial-port COM3",
+    "start:both": "node acc-modbus-bridge.js --mode both --serial-port COM3 --modbus-port 5020",
+    "list-ports": "node acc-modbus-bridge.js --list-ports",
+    "start:local-files": "node acc-modbus-bridge.js --modbus-port 5020 --allow-origin null"
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "ws": "^8.23.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "author": "ACC Automation (accautomation.ca)",
+  "license": "MIT"
+}
